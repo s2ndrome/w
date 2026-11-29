@@ -3,245 +3,315 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>위젯 공방</title>
+<title>SEOL WIDGET</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<meta name="description" content="SEOL WIDGET · 채팅 위젯 HTML·JSX에 AI 출력값을 채워 미리 보고 복사하는 도구">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23c0d1dc'/%3E%3Crect x='7' y='8' width='18' height='16' fill='none' stroke='%2334495a' stroke-width='2.2'/%3E%3Cpath d='M11 14h10M11 18h6' stroke='%2334495a' stroke-width='2.2'/%3E%3C/svg%3E">
 <style>
-/* 레이아웃: 왼쪽은 1→2→3 작업 순서, 오른쪽은 채팅창처럼 보이는 고정 미리보기 */
+/* ───────── SEOL WIDGET ─────────
+   SEOL GIF · SEOL INSTA · ZZUN META 와 같은 무드: 흰 종이 + 파스텔 블루그레이, 각진 얇은 선
+   배치: 미리보기(왼쪽, 고정) + 입력 패널(오른쪽 390px) */
 :root {
-  --bg: #F3F4F7;
-  --panel: #FFFFFF;
-  --line: #DCDFE7;
-  --line-strong: #C3C8D4;
-  --fg: #1D2230;
-  --muted: #646B7D;
-  --accent: #2F6BDB;
-  --accent-soft: #E6EEFC;
-  --accent-fg: #FFFFFF;
-  --ok: #1F8A5B;
-  --ok-soft: #E3F4EC;
-  --warn: #A86308;
-  --warn-soft: #FCF1DE;
-  --err: #C2363B;
-  --err-soft: #FBE7E7;
-  --code-bg: #F7F8FA;
-  --chat-light: #F5F6F8;
-  --chat-dark: #17181C;
-  --font-ui: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --radius: 10px;
+  --bg: #ffffff;
+  --paper: #ffffff;
+  --ice: #f3f7fa;
+  --blue: #c0d1dc;
+  --blue-h: #aec3d1;
+  --blue-d: #5f7a8c;
+  --ink: #34495a;
+  --mid: #8d9fad;
+  --line: #d3e0e9;
+  --ph: #b3c6dd;
+  --ok: #3f7d5c; --ok-bg: #eef6f1;
+  --warn: #9a6a1c; --warn-bg: #fbf5ea;
+  --err: #b14a3f; --err-bg: #fbf0ee;
+  --code: #f3f7fa;
+  --chat-light: #f3f7fa;
+  --chat-dark: #1a1f25;
+  --round: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "D2Coding", monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #14161C; --panel: #1C1F27; --line: #2C303B; --line-strong: #3D4250;
-    --fg: #E7E9EF; --muted: #9AA1B2; --accent: #6F9BF2; --accent-soft: #22304B; --accent-fg: #0F1420;
-    --ok: #5CC796; --ok-soft: #1B3328; --warn: #E0A24A; --warn-soft: #3A2C17; --err: #F07D80; --err-soft: #3D1F22;
-    --code-bg: #171A21; color-scheme: dark;
+    --bg: #141a20; --paper: #19212a; --ice: #1f2933; --blue: #4d6577; --blue-h: #5a7486; --blue-d: #a9c2d3;
+    --ink: #e3ebf1; --mid: #8a9cab; --line: #2c3a46; --ph: #5d7183;
+    --ok: #7fc9a0; --ok-bg: #18291f; --warn: #e3b46a; --warn-bg: #2b2416; --err: #ee9488; --err-bg: #2e1c1a; --code: #121820;
+    color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #14161C; --panel: #1C1F27; --line: #2C303B; --line-strong: #3D4250;
-  --fg: #E7E9EF; --muted: #9AA1B2; --accent: #6F9BF2; --accent-soft: #22304B; --accent-fg: #0F1420;
-  --ok: #5CC796; --ok-soft: #1B3328; --warn: #E0A24A; --warn-soft: #3A2C17; --err: #F07D80; --err-soft: #3D1F22;
-  --code-bg: #171A21; color-scheme: dark;
+  --bg: #141a20; --paper: #19212a; --ice: #1f2933; --blue: #4d6577; --blue-h: #5a7486; --blue-d: #a9c2d3;
+  --ink: #e3ebf1; --mid: #8a9cab; --line: #2c3a46; --ph: #5d7183;
+  --ok: #7fc9a0; --ok-bg: #18291f; --warn: #e3b46a; --warn-bg: #2b2416; --err: #ee9488; --err-bg: #2e1c1a; --code: #121820;
+  color-scheme: dark;
 }
+
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; }
-body {
-  background: var(--bg); color: var(--fg);
-  font: 14px/1.55 var(--font-ui);
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 20px 48px;
-}
-.wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
-header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; }
-header.top h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
-header.top p { margin: 2px 0 0; color: var(--muted); max-width: 62ch; }
-.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 20px; align-items: start; }
-@media (max-width: 960px) { .cols { grid-template-columns: minmax(0, 1fr); } }
-.stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; }
-.panel > .hd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.panel > .bd { padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.step { font: 600 11px/1 var(--font-mono); color: var(--accent); background: var(--accent-soft); padding: 4px 7px; border-radius: 6px; letter-spacing: .04em; }
-.hd h2 { margin: 0; font-size: 15px; font-weight: 600; }
-.hd .sub { color: var(--muted); font-size: 12.5px; }
-.hd .grow { flex: 1; }
-textarea, input[type="text"] {
-  width: 100%; min-width: 0; font: 12.5px/1.5 var(--font-mono); color: var(--fg);
-  background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; resize: vertical;
-  tab-size: 2;
-}
-textarea:focus-visible, input:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible {
-  outline: 2px solid var(--accent); outline-offset: 1px;
-}
-textarea.code { min-height: 220px; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-.seg button { border: 0; background: transparent; color: var(--muted); font: 500 12.5px var(--font-ui); padding: 5px 11px; cursor: pointer; }
-.seg button + button { border-left: 1px solid var(--line); }
-.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-.btn { border: 1px solid var(--line-strong); background: var(--panel); color: var(--fg); font: 500 13px var(--font-ui); padding: 6px 12px; border-radius: 8px; cursor: pointer; }
-.btn:hover { border-color: var(--accent); color: var(--accent); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
-.btn.primary:hover { filter: brightness(1.06); color: var(--accent-fg); }
-.btn.small { padding: 3px 9px; font-size: 12px; }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
-.hint { color: var(--muted); font-size: 12.5px; margin: 0; }
-.hint code, .note code { font-family: var(--font-mono); font-size: 11.5px; background: var(--code-bg); border: 1px solid var(--line); padding: 0 4px; border-radius: 4px; }
-.chip { display: inline-flex; align-items: center; gap: 5px; font: 500 12px var(--font-ui); padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
-.chip.ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
-.chip.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
-.chip.err { color: var(--err); background: var(--err-soft); border-color: transparent; }
-.msgs { display: flex; flex-direction: column; gap: 6px; }
-.msg { font-size: 12.5px; padding: 7px 10px; border-radius: 8px; }
-.msg.warn { background: var(--warn-soft); color: var(--warn); }
-.msg.err { background: var(--err-soft); color: var(--err); white-space: pre-wrap; font-family: var(--font-mono); font-size: 12px; }
-.msg.info { background: var(--accent-soft); color: var(--accent); }
-.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
-.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.field label { display: flex; align-items: center; gap: 6px; font: 600 12px var(--font-mono); color: var(--fg); }
-.field label .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); flex-shrink: 0; }
-.field.filled label .dot { background: var(--ok); }
-.field label .uses { margin-left: auto; font: 400 11px var(--font-ui); color: var(--muted); }
-.field textarea { min-height: 38px; padding: 7px 10px; font-size: 12px; resize: vertical; }
-.opts { display: flex; flex-wrap: wrap; gap: 8px 18px; }
-.opts label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
-.opts input { accent-color: var(--accent); margin: 0; }
-.out { min-height: 160px; max-height: 360px; }
-.stat { font: 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
-.preview { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
-@media (max-width: 960px) { .preview { position: static; } }
-.stage { border-radius: 0 0 var(--radius) var(--radius); padding: 18px 14px 22px; transition: background .2s; overflow-x: auto; }
+html { -webkit-text-size-adjust: 100%; }
+body { color: var(--ink); background: var(--bg); font: 400 12px/1.6 var(--round); -webkit-font-smoothing: antialiased; min-height: 100vh; overflow-x: hidden; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px dashed var(--blue); outline-offset: 3px; }
+::selection { background: var(--blue); color: var(--ink); }
+code { font-family: var(--mono); font-size: .92em; background: var(--ice); padding: 0 4px; }
+
+/* 머리말 */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 21; background: var(--paper); }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px max(24px, env(safe-area-inset-right, 0px)) 12px max(24px, env(safe-area-inset-left, 0px));
+  background: color-mix(in srgb, var(--paper) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1.5px solid var(--line); }
+.brand { font: 400 10px/1.3 var(--round); color: var(--mid); white-space: nowrap; }
+.brand b { display: block; font: 700 15.5px/1.2 var(--round); color: var(--blue-d); letter-spacing: -.02em; }
+.top-r { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+.seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--paper); border: 1.5px solid var(--line); flex-wrap: wrap; }
+.seg button { border: 0; background: none; padding: 3px 12px; font: 400 11.5px var(--round); color: var(--mid); }
+.seg button.on, .seg button[aria-pressed="true"] { background: var(--blue); color: var(--ink); font-weight: 700; }
+
+/* 두 칸 배치 */
+.work { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 36px; max-width: 1180px; margin: 0 auto;
+  padding: 26px max(24px, env(safe-area-inset-right, 0px)) 70px max(24px, env(safe-area-inset-left, 0px)); align-items: start; }
+.preview { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 74px); display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 0; }
+.hero { width: 100%; margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 700 20px/1.2 var(--round); color: var(--blue-d); letter-spacing: -.02em; }
+.hero small { font: 400 11px var(--round); color: var(--mid); letter-spacing: 0; }
+.pv-bar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; justify-content: space-between; width: 100%; }
+.pv-stage { display: flex; justify-content: center; width: 100%; padding: 12px 0; }
+/* 액자는 그림자로만 — 미리보기 바깥 테두리 */
+.shot { width: 100%; box-shadow: 0 0 0 10px var(--paper), 0 0 0 11.5px var(--line); transition: max-width .2s; }
+.stage { padding: 16px 14px 20px; overflow-x: auto; }
 .stage.light { background: var(--chat-light); }
 .stage.dark { background: var(--chat-dark); }
-.bubble-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
-.stage.light .bubble-meta { color: #5d6270; }
-.stage.dark .bubble-meta { color: #a7abb6; }
-.avatar { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #c9d6ee, #9fb5df); flex-shrink: 0; }
-.frame-box { margin: 0 auto; transition: max-width .2s; }
+.bubble-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 11.5px; }
+.stage.light .bubble-meta { color: #5f7a8c; }
+.stage.dark .bubble-meta { color: #a9c2d3; }
+.avatar { width: 24px; height: 24px; background: #c0d1dc; box-shadow: inset 0 0 0 1.5px #aec3d1; flex-shrink: 0; }
 iframe#pv { display: block; width: 100%; border: 0; min-height: 120px; background: transparent; }
-details.help { border-top: 1px solid var(--line); }
-details.help summary { cursor: pointer; padding: 10px 14px; font-size: 13px; color: var(--muted); }
-details.help .note { padding: 0 14px 14px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
-details.help .note p { margin: 0; }
-.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.pv-hint { margin: 0; max-width: 460px; font: 400 11px/1.5 var(--round); color: var(--mid); text-align: center; }
+
+/* 패널 */
+.panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.box { position: relative; background: var(--paper); border: 1.5px solid var(--line); padding: 8px 18px 16px; min-width: 0; }
+.box > summary { cursor: pointer; padding: 6px 0 4px; list-style: none; display: flex; align-items: baseline; gap: 8px; font: 700 12.5px/1.3 var(--round); color: var(--blue-d); flex-wrap: wrap; }
+.box > summary::-webkit-details-marker { display: none; }
+.box > summary::after { content: "▾"; margin-left: auto; font-size: 10px; color: var(--mid); }
+.box:not([open]) > summary::after { content: "▸"; }
+.box > summary small { font: 400 10px var(--round); color: var(--mid); }
+
+.f { display: block; margin-top: 10px; font: 400 10.5px var(--round); color: var(--mid); }
+.f textarea, .f input[type=text] { display: block; width: 100%; min-width: 0; margin-top: 3px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 0; background: var(--paper); color: var(--ink); font: 400 11.5px/1.5 var(--mono); resize: vertical; transition: border-color .2s; tab-size: 2; }
+.f textarea:focus, .f input:focus { outline: 0; border-color: var(--blue); }
+.f textarea::placeholder { color: var(--ph); }
+textarea.code { min-height: 200px; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+textarea.out { min-height: 150px; max-height: 320px; background: var(--code); }
+.f select { display: block; width: 100%; margin-top: 3px; padding: 6px 30px 6px 10px; border: 2px solid var(--line); border-radius: 0; color: var(--ink); font: 400 12px/1.5 var(--round); -webkit-appearance: none; appearance: none; cursor: pointer;
+  background: var(--paper) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1.5 1.5l4.5 4.5 4.5-4.5' fill='none' stroke='%238d9fad' stroke-width='2' stroke-linecap='round'/></svg>") right 12px center no-repeat; }
+.f select:focus { outline: 0; border-color: var(--blue); }
+.f input[type=text] { font-family: var(--round); font-size: 12px; }
+.btn.danger:hover { border-color: var(--err); color: var(--err); }
+.muted, .hint { color: var(--mid); font: 400 10.5px/1.5 var(--round); margin: 8px 0 0; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; }
+.row .btn, .row .primary { margin-top: 0; }
+
+.checks { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; font: 400 11px var(--round); }
+.checks label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+input[type=checkbox] { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; margin: 0; border: 1.5px solid var(--line); border-radius: 0; background: var(--paper); display: inline-grid; place-items: center; cursor: pointer; flex: none; transition: background .2s, border-color .2s; }
+input[type=checkbox]::after { content: "✓"; font-size: 10px; font-weight: 700; line-height: 1; color: var(--ink); transform: scale(0); transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+input[type=checkbox]:checked { background: var(--blue); border-color: var(--blue); }
+input[type=checkbox]:checked::after { transform: scale(1); }
+
+/* 버튼 */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; padding: 6px 14px 5px; border: 1.5px solid var(--line); border-radius: 0; background: var(--paper); font: 400 11.5px var(--round); cursor: pointer; color: var(--blue-d); white-space: nowrap; transition: transform .15s, border-color .2s; }
+.btn:hover { transform: translateY(-1px); border-color: var(--blue); }
+.btn.ghost { margin-top: 0; }
+.btn:disabled { opacity: .4; cursor: default; transform: none; }
+.primary { display: inline-flex; align-items: center; justify-content: center; margin-top: 10px; border: 1.5px solid var(--blue); background: var(--blue); color: var(--ink); padding: 7px 18px 6px; border-radius: 0; font: 700 13px var(--round); transition: transform .15s, background .2s; }
+.primary:hover { background: var(--blue-h); border-color: var(--blue-h); }
+
+/* 태그 · 알림 */
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tags:empty { display: none; }
+.chip { display: inline-block; border: 1.5px solid var(--line); padding: 1px 9px 0; font: 400 10.5px/1.6 var(--round); color: var(--mid); background: var(--paper); white-space: nowrap; }
+.chip.ok { background: var(--blue); border-color: var(--blue); color: var(--ink); }
+.msgs { display: flex; flex-direction: column; gap: 6px; }
+.msgs:not(:empty) { margin-top: 10px; }
+.msg { border: 1.5px solid; padding: 7px 11px; font-size: 11px; }
+.msg.warn { border-color: color-mix(in srgb, var(--warn) 35%, transparent); background: var(--warn-bg); color: var(--warn); }
+.msg.err { border-color: color-mix(in srgb, var(--err) 35%, transparent); background: var(--err-bg); color: var(--err); white-space: pre-wrap; font-family: var(--mono); }
+.msg.info { border-color: var(--line); background: var(--ice); color: var(--blue-d); }
+
+/* 값 칸 */
+.fields { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1.5px dashed var(--line); }
+.field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.field label { display: flex; align-items: center; gap: 6px; font: 700 11px var(--mono); color: var(--blue-d); }
+.field label .dot { width: 7px; height: 7px; border: 1.5px solid var(--line); flex-shrink: 0; }
+.field.filled label .dot { background: var(--blue-d); border-color: var(--blue-d); }
+.field label .uses { margin-left: auto; font: 400 10px var(--round); color: var(--mid); }
+.field textarea { width: 100%; min-width: 0; min-height: 34px; padding: 5px 9px; border: 2px solid var(--line); border-radius: 0; background: var(--paper); color: var(--ink); font: 400 11.5px/1.5 var(--mono); resize: vertical; transition: border-color .2s; }
+.field textarea:focus { outline: 0; border-color: var(--blue); }
+.field textarea::placeholder { color: var(--ph); }
+
+.stat { font: 400 10.5px var(--round); color: var(--mid); font-variant-numeric: tabular-nums; }
+.box.help { padding-bottom: 12px; }
+.box.help p { margin: 8px 0 0; font-size: 11px; color: var(--ink); }
+
+.foot { max-width: 1180px; margin: 0 auto; padding: 0 24px 40px; font-size: 10.5px; color: var(--mid); text-align: center; }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); transform: translateX(-50%); z-index: 120; background: var(--paper); color: var(--blue-d); border: 1.5px solid var(--line); padding: 8px 18px; font: 400 11.5px var(--round); max-width: calc(100vw - 32px); box-shadow: 0 4px 14px rgba(52,73,90,.15); opacity: 0; pointer-events: none; transition: opacity .2s; }
 .toast.show { opacity: 1; }
+
+@media (max-width: 860px) {
+  .top { padding-top: 10px; padding-bottom: 10px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .brand b { font-size: 13.5px; }
+  .work { grid-template-columns: minmax(0, 1fr); padding: 16px max(16px, env(safe-area-inset-right, 0px)) 50px max(16px, env(safe-area-inset-left, 0px)); gap: 24px; }
+  .preview { position: static; }
+  .hero { font-size: 16.5px; }
+  .shot { box-shadow: 0 0 0 8px var(--paper), 0 0 0 9.5px var(--line); }
+  .foot { padding: 0 16px 32px; }
+}
+@media (max-width: 420px) {
+  .top { flex-wrap: wrap; gap: 8px; }
+  .top-r { width: 100%; justify-content: space-between; }
+  .box { padding: 8px 14px 14px; }
+}
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <div>
-      <h1>위젯 공방</h1>
-      <p>상태창 위젯 코드(HTML·JSX)와 AI가 출력한 값을 넣으면 채팅에 나오는 모습 그대로 미리 보고, 값이 채워진 HTML을 복사할 수 있어요. 케이브덕·티팟처럼 <code style="font-family:var(--font-mono);font-size:12px">{{키}}</code> 자리표시자를 쓰는 위젯에 맞춰져 있습니다.</p>
+<header class="top">
+  <div class="brand"><b>SEOL WIDGET</b>HTML · JSX → 채팅 위젯</div>
+  <div class="top-r">
+    <button class="btn ghost" id="btnSample" type="button">예시</button>
+    <button class="btn ghost" id="btnClear" type="button">비우기</button>
+    <div class="seg" id="theme-seg" role="group" aria-label="테마">
+      <button type="button" data-theme-set="auto">자동</button>
+      <button type="button" data-theme-set="light">라이트</button>
+      <button type="button" data-theme-set="dark">다크</button>
     </div>
-    <div class="row">
-      <button class="btn small" id="btnSample" type="button">예시 불러오기</button>
-      <button class="btn small" id="btnClear" type="button">모두 비우기</button>
-    </div>
-  </header>
+  </div>
+</header>
 
-  <div class="cols">
-    <div class="stack">
-      <!-- 1. 위젯 코드 -->
-      <section class="panel">
-        <div class="hd">
-          <span class="step">1</span><h2>위젯 코드</h2>
-          <span class="grow"></span>
-          <div class="seg" role="group" aria-label="코드 형식">
-            <button type="button" data-mode="auto" aria-pressed="true">자동</button>
-            <button type="button" data-mode="html" aria-pressed="false">HTML</button>
-            <button type="button" data-mode="jsx" aria-pressed="false">JSX</button>
-          </div>
-        </div>
-        <div class="bd">
-          <textarea id="tpl" class="code" spellcheck="false" placeholder="여기에 위젯 HTML 또는 JSX를 붙여넣으세요. 값이 들어갈 자리는 {{키}} 로 적습니다."></textarea>
-          <div class="row" id="tplInfo"></div>
-          <div class="msgs" id="tplMsgs"></div>
-        </div>
-      </section>
-
-      <!-- 2. 출력값 -->
-      <section class="panel">
-        <div class="hd">
-          <span class="step">2</span><h2>출력값</h2>
-          <span class="sub">AI가 채운 값을 통째로 붙여넣거나 아래 칸에 직접 입력</span>
-        </div>
-        <div class="bd">
-          <textarea id="raw" spellcheck="false" style="min-height:130px" placeholder="키 이름 한 줄, 그 아래 값 — 채팅 앱의 값 편집 화면을 그대로 복사해 붙여도 됩니다.&#10;&#10;장&#10;한남동 펜트하우스 현관&#10;캫&#10;100&#10;&#10;키: 값 형식이나 JSON {&quot;키&quot;: &quot;값&quot;} 도 됩니다."></textarea>
-          <div class="row">
-            <button class="btn primary" id="btnParse" type="button">붙여넣은 값 채우기</button>
-            <span class="hint" id="parseInfo">코드에서 찾은 키 이름을 기준으로 나눕니다.</span>
-          </div>
-          <div class="fields" id="fields"></div>
-        </div>
-      </section>
-
-      <!-- 3. 결과 -->
-      <section class="panel">
-        <div class="hd">
-          <span class="step">3</span><h2>복사할 HTML</h2>
-          <span class="grow"></span>
-          <div class="seg" role="group" aria-label="결과 종류">
-            <button type="button" data-out="filled" aria-pressed="true">값 채운 HTML</button>
-            <button type="button" data-out="template" aria-pressed="false">템플릿 ({{키}} 유지)</button>
-          </div>
-        </div>
-        <div class="bd">
-          <div class="opts">
-            <label><input type="checkbox" id="optMin" checked> 한 줄로 압축 (주석·들여쓰기 제거)</label>
-            <label><input type="checkbox" id="optEsc" checked> 값 안의 &lt; &gt; &amp; " 이스케이프</label>
-            <label><input type="checkbox" id="optBr"> 값의 줄바꿈 → &lt;br&gt;</label>
-            <label><input type="checkbox" id="optKeep" checked> 빈 값은 {{키}} 그대로 두기</label>
-            <label><input type="checkbox" id="optKf"> @keyframes(spin·blink·pulse) 포함</label>
-          </div>
-          <textarea id="out" class="code out" readonly spellcheck="false"></textarea>
-          <div class="row">
-            <button class="btn primary" id="btnCopy" type="button">HTML 복사</button>
-            <span class="stat" id="outStat"></span>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- 미리보기 -->
-    <aside class="panel preview" aria-label="미리보기">
-      <div class="hd">
-        <h2>채팅 미리보기</h2>
-        <span class="grow"></span>
-        <div class="seg" role="group" aria-label="채팅 배경">
-          <button type="button" data-bg="light" aria-pressed="true">밝게</button>
-          <button type="button" data-bg="dark" aria-pressed="false">어둡게</button>
-        </div>
-        <div class="seg" role="group" aria-label="너비">
-          <button type="button" data-w="400" aria-pressed="true">폰</button>
-          <button type="button" data-w="none" aria-pressed="false">넓게</button>
-        </div>
+<main class="work">
+  <section class="preview">
+    <h1 class="hero"><span>Preview</span><small>채팅에 나오는 모습</small></h1>
+    <div class="pv-bar">
+      <div class="seg" role="group" aria-label="채팅 배경">
+        <button type="button" data-bg="light" aria-pressed="true">밝은 채팅</button>
+        <button type="button" data-bg="dark" aria-pressed="false">어두운 채팅</button>
       </div>
-      <div class="stage light" id="stage">
-        <div class="bubble-meta"><span class="avatar"></span><span id="pvName">캐릭터</span></div>
-        <div class="frame-box" id="frameBox" style="max-width:400px">
+      <div class="seg" role="group" aria-label="너비">
+        <button type="button" data-w="400" aria-pressed="true">폰</button>
+        <button type="button" data-w="none" aria-pressed="false">넓게</button>
+      </div>
+    </div>
+    <div class="pv-stage">
+      <div class="shot" id="frameBox" style="max-width:400px">
+        <div class="stage light" id="stage">
+          <div class="bubble-meta"><span class="avatar"></span><span id="pvName">캐릭터</span></div>
           <iframe id="pv" title="위젯 미리보기" sandbox="allow-same-origin"></iframe>
         </div>
       </div>
-      <details class="help">
-        <summary>미리보기가 실제 채팅과 다를 수 있는 점</summary>
-        <div class="note">
-          <p>미리보기에는 <code>spin</code>·<code>blink</code>·<code>pulse</code> 애니메이션이 기본으로 들어가 있어요. 위젯이 이 이름을 쓰는데 채팅 앱이 따로 제공하지 않는다면 결과 옵션에서 @keyframes 포함을 켜 주세요.</p>
-          <p>채팅에서는 보통 <code>&lt;script&gt;</code>가 실행되지 않고 <code>class</code> 스타일도 적용되지 않습니다. 모든 꾸밈은 <code>style="…"</code> 인라인으로 넣어야 안전해요.</p>
-          <p>JSX는 한 번 그린 정적 HTML로 바뀝니다. useState 같은 상태는 처음 값으로 고정되고, 클릭 동작은 <code>&lt;details&gt;</code> 접기/펼치기로 대신해야 해요.</p>
+    </div>
+    <p class="pv-hint">미리보기에는 spin · blink · pulse 애니메이션이 기본으로 들어가 있어요. 채팅 앱이 따로 주지 않는다면 ‘@keyframes 포함’을 켜 주세요.</p>
+  </section>
+
+  <aside class="panel">
+    <details class="box" open>
+      <summary>내 위젯 <small>템플릿을 이 브라우저에 여러 개 저장</small></summary>
+      <label class="f">불러올 위젯
+        <select id="presetSel"></select>
+      </label>
+      <label class="f">이름
+        <input type="text" id="presetName" placeholder="예: 하늘색 폰 위젯" autocomplete="off">
+      </label>
+      <div class="row">
+        <button class="primary" id="presetSave" type="button">새로 저장</button>
+        <button class="btn" id="presetOver" type="button">덮어쓰기</button>
+        <button class="btn danger" id="presetDel" type="button" data-x>삭제</button>
+      </div>
+      <p class="muted" id="presetMsg">지금 위젯 코드를 이름 붙여 저장해 두고, 위에서 골라 바로 불러와요.</p>
+    </details>
+
+    <details class="box" open>
+      <summary>위젯 코드 <small>{{키}} 자리에 값이 들어가요</small></summary>
+      <div class="row">
+        <div class="seg" role="group" aria-label="코드 형식">
+          <button type="button" data-mode="auto" aria-pressed="true">자동</button>
+          <button type="button" data-mode="html" aria-pressed="false">HTML</button>
+          <button type="button" data-mode="jsx" aria-pressed="false">JSX</button>
         </div>
-      </details>
-    </aside>
-  </div>
-</div>
+      </div>
+      <label class="f">HTML 또는 JSX
+        <textarea id="tpl" class="code" spellcheck="false" placeholder="여기에 위젯 코드를 붙여넣으세요."></textarea>
+      </label>
+      <div class="tags" id="tplInfo"></div>
+      <div class="msgs" id="tplMsgs"></div>
+    </details>
+
+    <details class="box" open>
+      <summary>출력값 <small>AI가 채운 값을 통째로 붙여넣기</small></summary>
+      <label class="f">키 이름 한 줄 + 그 아래 값 · 키: 값 · JSON
+        <textarea id="raw" spellcheck="false" style="min-height:110px" placeholder="장&#10;한남동 펜트하우스 현관&#10;캫&#10;100"></textarea>
+      </label>
+      <div class="row">
+        <button class="primary" id="btnParse" type="button">값 채우기</button>
+        <span class="stat" id="parseInfo">코드에서 찾은 키 이름으로 나눠요.</span>
+      </div>
+      <div class="fields" id="fields"></div>
+    </details>
+
+    <details class="box" open>
+      <summary>복사할 HTML</summary>
+      <div class="row">
+        <div class="seg" role="group" aria-label="결과 종류">
+          <button type="button" data-out="filled" aria-pressed="true">값 채운 HTML</button>
+          <button type="button" data-out="template" aria-pressed="false">템플릿</button>
+        </div>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="optMin" checked> 한 줄로 압축 (주석 · 들여쓰기 제거)</label>
+        <label><input type="checkbox" id="optEsc" checked> 값 안의 &lt; &gt; &amp; " 이스케이프</label>
+        <label><input type="checkbox" id="optBr"> 값의 줄바꿈 → &lt;br&gt;</label>
+        <label><input type="checkbox" id="optKeep" checked> 빈 값은 {{키}} 그대로 두기</label>
+        <label><input type="checkbox" id="optKf"> @keyframes (spin · blink · pulse) 포함</label>
+      </div>
+      <label class="f">결과
+        <textarea id="out" class="code out" readonly spellcheck="false"></textarea>
+      </label>
+      <div class="row">
+        <button class="primary" id="btnCopy" type="button">HTML 복사</button>
+        <span class="stat" id="outStat"></span>
+      </div>
+    </details>
+
+    <details class="box help">
+      <summary>실제 채팅과 다를 수 있는 점</summary>
+      <p>채팅에서는 보통 &lt;script&gt;가 실행되지 않고 class 스타일도 빠져요. 꾸밈은 style="…" 인라인으로 넣어야 안전해요.</p>
+      <p>JSX는 한 번 그린 정적 HTML로 바뀝니다. useState 값은 처음 값으로 고정되고, 펼치기는 &lt;details&gt;로 만들어야 해요.</p>
+      <p>{{char}} · {{user}} 처럼 비워 둔 값은 그대로 남겨서 채팅 앱이 채우게 해요.</p>
+    </details>
+  </aside>
+</main>
+<footer class="foot">정적 페이지 · 입력한 내용은 이 브라우저에만 저장돼요</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script>
+(function () {
+  var KEY = "seol-theme";
+  var root = document.documentElement;
+  function apply(v) {
+    if (v === "light" || v === "dark") root.setAttribute("data-theme", v); else root.removeAttribute("data-theme");
+    document.querySelectorAll("#theme-seg button").forEach(function (b) { b.classList.toggle("on", b.dataset.themeSet === (v || "auto")); });
+  }
+  var cur = "auto"; try { cur = localStorage.getItem(KEY) || "auto"; } catch (e) {}
+  apply(cur);
+  document.querySelectorAll("#theme-seg button").forEach(function (b) {
+    b.addEventListener("click", function () { var v = b.dataset.themeSet; try { localStorage.setItem(KEY, v); } catch (e) {} apply(v); });
+  });
+})();
+</script>
 <script>
 (function () {
   "use strict";
@@ -638,6 +708,62 @@ details.help .note p { margin: 0; }
     process();
     state.values = parseRaw(SAMPLE_RAW, state.keys); renderFields(); updateOutput(); save();
   });
+
+  // ---------- 내 위젯 (프리셋) ----------
+  var PKEY = "seol-widget-presets";
+  var presets = [];
+  try { presets = JSON.parse(localStorage.getItem(PKEY) || "[]") || []; } catch (e) { presets = []; }
+  var delArmed = null;
+  function savePresets() { try { localStorage.setItem(PKEY, JSON.stringify(presets)); return true; } catch (e) { toast("브라우저 저장 공간에 쓸 수 없어요"); return false; } }
+  function renderPresets(selId) {
+    var sel = $("presetSel"); sel.innerHTML = "";
+    var o0 = document.createElement("option"); o0.value = ""; o0.textContent = presets.length ? "— 위젯 고르기 (" + presets.length + "개) —" : "저장된 위젯이 없어요"; sel.appendChild(o0);
+    presets.forEach(function (p) {
+      var o = document.createElement("option"); o.value = p.id;
+      var d = new Date(p.updated); o.textContent = p.name + "  ·  " + (d.getMonth() + 1) + "/" + d.getDate();
+      sel.appendChild(o);
+    });
+    sel.value = selId || "";
+    var has = !!sel.value;
+    $("presetOver").disabled = !has; $("presetDel").disabled = !has;
+    disarm();
+  }
+  function disarm() { delArmed = null; $("presetDel").textContent = "삭제"; }
+  function current() { return presets.filter(function (p) { return p.id === $("presetSel").value; })[0]; }
+  $("presetSel").addEventListener("change", function () {
+    var p = current(); renderPresets(p ? p.id : "");
+    if (!p) return;
+    $("presetName").value = p.name;
+    $("tpl").value = p.tpl;
+    state.mode = p.mode || "auto";
+    document.querySelectorAll("[data-mode]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.mode === state.mode); });
+    process();
+    try { localStorage.setItem(PKEY + "-last", p.id); } catch (e) {}
+    toast("‘" + p.name + "’ 불러왔어요");
+  });
+  $("presetSave").addEventListener("click", function () {
+    var tpl = $("tpl").value; if (!tpl.trim()) { toast("저장할 위젯 코드가 없어요"); return; }
+    var name = $("presetName").value.trim() || ("위젯 " + (presets.length + 1));
+    var p = { id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, tpl: tpl, mode: state.mode, updated: Date.now() };
+    presets.unshift(p);
+    if (savePresets()) { renderPresets(p.id); $("presetName").value = name; try { localStorage.setItem(PKEY + "-last", p.id); } catch (e) {} toast("‘" + name + "’ 저장했어요"); }
+  });
+  $("presetOver").addEventListener("click", function () {
+    var p = current(); if (!p) return;
+    var tpl = $("tpl").value; if (!tpl.trim()) { toast("저장할 위젯 코드가 없어요"); return; }
+    p.tpl = tpl; p.mode = state.mode; p.updated = Date.now();
+    var nm = $("presetName").value.trim(); if (nm) p.name = nm;
+    if (savePresets()) { renderPresets(p.id); toast("‘" + p.name + "’ 덮어썼어요"); }
+  });
+  $("presetDel").addEventListener("click", function () {
+    var p = current(); if (!p) return;
+    if (delArmed !== p.id) { delArmed = p.id; $("presetDel").textContent = "한 번 더 눌러 삭제"; return; }
+    presets = presets.filter(function (x) { return x.id !== p.id; });
+    if (savePresets()) { renderPresets(""); $("presetName").value = ""; toast("‘" + p.name + "’ 삭제했어요"); }
+  });
+  var lastId = null; try { lastId = localStorage.getItem(PKEY + "-last"); } catch (e) {}
+  renderPresets(presets.some(function (p) { return p.id === lastId; }) ? lastId : "");
+  if ($("presetSel").value) $("presetName").value = current().name;
 
   // ---------- 시작 ----------
   var saved = load();
