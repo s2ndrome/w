@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>위젯 공방</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* 레이아웃: 왼쪽은 1→2→3 작업 순서, 오른쪽은 채팅창처럼 보이는 고정 미리보기 */
+:root {
+  --bg: #F3F4F7;
+  --panel: #FFFFFF;
+  --line: #DCDFE7;
+  --line-strong: #C3C8D4;
+  --fg: #1D2230;
+  --muted: #646B7D;
+  --accent: #2F6BDB;
+  --accent-soft: #E6EEFC;
+  --accent-fg: #FFFFFF;
+  --ok: #1F8A5B;
+  --ok-soft: #E3F4EC;
+  --warn: #A86308;
+  --warn-soft: #FCF1DE;
+  --err: #C2363B;
+  --err-soft: #FBE7E7;
+  --code-bg: #F7F8FA;
+  --chat-light: #F5F6F8;
+  --chat-dark: #17181C;
+  --font-ui: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161C; --panel: #1C1F27; --line: #2C303B; --line-strong: #3D4250;
+    --fg: #E7E9EF; --muted: #9AA1B2; --accent: #6F9BF2; --accent-soft: #22304B; --accent-fg: #0F1420;
+    --ok: #5CC796; --ok-soft: #1B3328; --warn: #E0A24A; --warn-soft: #3A2C17; --err: #F07D80; --err-soft: #3D1F22;
+    --code-bg: #171A21; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161C; --panel: #1C1F27; --line: #2C303B; --line-strong: #3D4250;
+  --fg: #E7E9EF; --muted: #9AA1B2; --accent: #6F9BF2; --accent-soft: #22304B; --accent-fg: #0F1420;
+  --ok: #5CC796; --ok-soft: #1B3328; --warn: #E0A24A; --warn-soft: #3A2C17; --err: #F07D80; --err-soft: #3D1F22;
+  --code-bg: #171A21; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--fg);
+  font: 14px/1.55 var(--font-ui);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 48px;
+}
+.wrap { max-width: 1320px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 24px; }
+header.top h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+header.top p { margin: 2px 0 0; color: var(--muted); max-width: 62ch; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 20px; align-items: start; }
+@media (max-width: 960px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); min-width: 0; }
+.panel > .hd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.panel > .bd { padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.step { font: 600 11px/1 var(--font-mono); color: var(--accent); background: var(--accent-soft); padding: 4px 7px; border-radius: 6px; letter-spacing: .04em; }
+.hd h2 { margin: 0; font-size: 15px; font-weight: 600; }
+.hd .sub { color: var(--muted); font-size: 12.5px; }
+.hd .grow { flex: 1; }
+textarea, input[type="text"] {
+  width: 100%; min-width: 0; font: 12.5px/1.5 var(--font-mono); color: var(--fg);
+  background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; resize: vertical;
+  tab-size: 2;
+}
+textarea:focus-visible, input:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 1px;
+}
+textarea.code { min-height: 220px; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--muted); font: 500 12.5px var(--font-ui); padding: 5px 11px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.btn { border: 1px solid var(--line-strong); background: var(--panel); color: var(--fg); font: 500 13px var(--font-ui); padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.06); color: var(--accent-fg); }
+.btn.small { padding: 3px 9px; font-size: 12px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.hint { color: var(--muted); font-size: 12.5px; margin: 0; }
+.hint code, .note code { font-family: var(--font-mono); font-size: 11.5px; background: var(--code-bg); border: 1px solid var(--line); padding: 0 4px; border-radius: 4px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; font: 500 12px var(--font-ui); padding: 2px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+.chip.ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+.chip.warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+.chip.err { color: var(--err); background: var(--err-soft); border-color: transparent; }
+.msgs { display: flex; flex-direction: column; gap: 6px; }
+.msg { font-size: 12.5px; padding: 7px 10px; border-radius: 8px; }
+.msg.warn { background: var(--warn-soft); color: var(--warn); }
+.msg.err { background: var(--err-soft); color: var(--err); white-space: pre-wrap; font-family: var(--font-mono); font-size: 12px; }
+.msg.info { background: var(--accent-soft); color: var(--accent); }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field label { display: flex; align-items: center; gap: 6px; font: 600 12px var(--font-mono); color: var(--fg); }
+.field label .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); flex-shrink: 0; }
+.field.filled label .dot { background: var(--ok); }
+.field label .uses { margin-left: auto; font: 400 11px var(--font-ui); color: var(--muted); }
+.field textarea { min-height: 38px; padding: 7px 10px; font-size: 12px; resize: vertical; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.opts label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.opts input { accent-color: var(--accent); margin: 0; }
+.out { min-height: 160px; max-height: 360px; }
+.stat { font: 12px var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.preview { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+@media (max-width: 960px) { .preview { position: static; } }
+.stage { border-radius: 0 0 var(--radius) var(--radius); padding: 18px 14px 22px; transition: background .2s; overflow-x: auto; }
+.stage.light { background: var(--chat-light); }
+.stage.dark { background: var(--chat-dark); }
+.bubble-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+.stage.light .bubble-meta { color: #5d6270; }
+.stage.dark .bubble-meta { color: #a7abb6; }
+.avatar { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #c9d6ee, #9fb5df); flex-shrink: 0; }
+.frame-box { margin: 0 auto; transition: max-width .2s; }
+iframe#pv { display: block; width: 100%; border: 0; min-height: 120px; background: transparent; }
+details.help { border-top: 1px solid var(--line); }
+details.help summary { cursor: pointer; padding: 10px 14px; font-size: 13px; color: var(--muted); }
+details.help .note { padding: 0 14px 14px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+details.help .note p { margin: 0; }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.toast.show { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>위젯 공방</h1>
+      <p>상태창 위젯 코드(HTML·JSX)와 AI가 출력한 값을 넣으면 채팅에 나오는 모습 그대로 미리 보고, 값이 채워진 HTML을 복사할 수 있어요. 케이브덕·티팟처럼 <code style="font-family:var(--font-mono);font-size:12px">{{키}}</code> 자리표시자를 쓰는 위젯에 맞춰져 있습니다.</p>
+    </div>
+    <div class="row">
+      <button class="btn small" id="btnSample" type="button">예시 불러오기</button>
+      <button class="btn small" id="btnClear" type="button">모두 비우기</button>
+    </div>
+  </header>
+
+  <div class="cols">
+    <div class="stack">
+      <!-- 1. 위젯 코드 -->
+      <section class="panel">
+        <div class="hd">
+          <span class="step">1</span><h2>위젯 코드</h2>
+          <span class="grow"></span>
+          <div class="seg" role="group" aria-label="코드 형식">
+            <button type="button" data-mode="auto" aria-pressed="true">자동</button>
+            <button type="button" data-mode="html" aria-pressed="false">HTML</button>
+            <button type="button" data-mode="jsx" aria-pressed="false">JSX</button>
+          </div>
+        </div>
+        <div class="bd">
+          <textarea id="tpl" class="code" spellcheck="false" placeholder="여기에 위젯 HTML 또는 JSX를 붙여넣으세요. 값이 들어갈 자리는 {{키}} 로 적습니다."></textarea>
+          <div class="row" id="tplInfo"></div>
+          <div class="msgs" id="tplMsgs"></div>
+        </div>
+      </section>
+
+      <!-- 2. 출력값 -->
+      <section class="panel">
+        <div class="hd">
+          <span class="step">2</span><h2>출력값</h2>
+          <span class="sub">AI가 채운 값을 통째로 붙여넣거나 아래 칸에 직접 입력</span>
+        </div>
+        <div class="bd">
+          <textarea id="raw" spellcheck="false" style="min-height:130px" placeholder="키 이름 한 줄, 그 아래 값 — 채팅 앱의 값 편집 화면을 그대로 복사해 붙여도 됩니다.&#10;&#10;장&#10;한남동 펜트하우스 현관&#10;캫&#10;100&#10;&#10;키: 값 형식이나 JSON {&quot;키&quot;: &quot;값&quot;} 도 됩니다."></textarea>
+          <div class="row">
+            <button class="btn primary" id="btnParse" type="button">붙여넣은 값 채우기</button>
+            <span class="hint" id="parseInfo">코드에서 찾은 키 이름을 기준으로 나눕니다.</span>
+          </div>
+          <div class="fields" id="fields"></div>
+        </div>
+      </section>
+
+      <!-- 3. 결과 -->
+      <section class="panel">
+        <div class="hd">
+          <span class="step">3</span><h2>복사할 HTML</h2>
+          <span class="grow"></span>
+          <div class="seg" role="group" aria-label="결과 종류">
+            <button type="button" data-out="filled" aria-pressed="true">값 채운 HTML</button>
+            <button type="button" data-out="template" aria-pressed="false">템플릿 ({{키}} 유지)</button>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="opts">
+            <label><input type="checkbox" id="optMin" checked> 한 줄로 압축 (주석·들여쓰기 제거)</label>
+            <label><input type="checkbox" id="optEsc" checked> 값 안의 &lt; &gt; &amp; " 이스케이프</label>
+            <label><input type="checkbox" id="optBr"> 값의 줄바꿈 → &lt;br&gt;</label>
+            <label><input type="checkbox" id="optKeep" checked> 빈 값은 {{키}} 그대로 두기</label>
+            <label><input type="checkbox" id="optKf"> @keyframes(spin·blink·pulse) 포함</label>
+          </div>
+          <textarea id="out" class="code out" readonly spellcheck="false"></textarea>
+          <div class="row">
+            <button class="btn primary" id="btnCopy" type="button">HTML 복사</button>
+            <span class="stat" id="outStat"></span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 미리보기 -->
+    <aside class="panel preview" aria-label="미리보기">
+      <div class="hd">
+        <h2>채팅 미리보기</h2>
+        <span class="grow"></span>
+        <div class="seg" role="group" aria-label="채팅 배경">
+          <button type="button" data-bg="light" aria-pressed="true">밝게</button>
+          <button type="button" data-bg="dark" aria-pressed="false">어둡게</button>
+        </div>
+        <div class="seg" role="group" aria-label="너비">
+          <button type="button" data-w="400" aria-pressed="true">폰</button>
+          <button type="button" data-w="none" aria-pressed="false">넓게</button>
+        </div>
+      </div>
+      <div class="stage light" id="stage">
+        <div class="bubble-meta"><span class="avatar"></span><span id="pvName">캐릭터</span></div>
+        <div class="frame-box" id="frameBox" style="max-width:400px">
+          <iframe id="pv" title="위젯 미리보기" sandbox="allow-same-origin"></iframe>
+        </div>
+      </div>
+      <details class="help">
+        <summary>미리보기가 실제 채팅과 다를 수 있는 점</summary>
+        <div class="note">
+          <p>미리보기에는 <code>spin</code>·<code>blink</code>·<code>pulse</code> 애니메이션이 기본으로 들어가 있어요. 위젯이 이 이름을 쓰는데 채팅 앱이 따로 제공하지 않는다면 결과 옵션에서 @keyframes 포함을 켜 주세요.</p>
+          <p>채팅에서는 보통 <code>&lt;script&gt;</code>가 실행되지 않고 <code>class</code> 스타일도 적용되지 않습니다. 모든 꾸밈은 <code>style="…"</code> 인라인으로 넣어야 안전해요.</p>
+          <p>JSX는 한 번 그린 정적 HTML로 바뀝니다. useState 같은 상태는 처음 값으로 고정되고, 클릭 동작은 <code>&lt;details&gt;</code> 접기/펼치기로 대신해야 해요.</p>
+        </div>
+      </details>
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+  var CDN = {
+    babel: "https://cdn.jsdelivr.net/npm/@babel/standalone@7.24.7/babel.min.js",
+    react: "https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js",
+    server: "https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom-server-legacy.browser.production.min.js"
+  };
+  var KEYFRAMES = "@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}" +
+    "@-webkit-keyframes spin{from{-webkit-transform:rotate(0deg)}to{-webkit-transform:rotate(360deg)}}" +
+    "@keyframes blink{from{opacity:1}to{opacity:.25}}@-webkit-keyframes blink{from{opacity:1}to{opacity:.25}}" +
+    "@keyframes pulse{from{opacity:1;transform:scale(1)}to{opacity:.65;transform:scale(1.06)}}" +
+    "@-webkit-keyframes pulse{from{opacity:1;-webkit-transform:scale(1)}to{opacity:.65;-webkit-transform:scale(1.06)}}";
+  // {{키}} — 키에는 공백·따옴표·콜론·쉼표·괄호·점이 없어야 함 (JSX의 style={{...}} 와 구분)
+  var KEY_SRC = "\\{\\{\\s*([^{}\\s:;,'\"`().=<>]{1,30})\\s*\\}\\}";
+  var KEY_RE_HTML = new RegExp(KEY_SRC, "g");
+  var KEY_RE_JSX = new RegExp("(?<![=]\\s*)" + KEY_SRC, "g");
+
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { mode: "auto", outKind: "filled", values: {}, keys: [], counts: {}, html: "", lastSource: null };
+  var STORE = "widget-gongbang-v1";
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify({ tpl: $("tpl").value, raw: $("raw").value, values: state.values, mode: state.mode })); } catch (e) {}
+  }
+  function load() {
+    try { var d = JSON.parse(localStorage.getItem(STORE) || "null"); return d; } catch (e) { return null; }
+  }
+
+  function toast(t) {
+    var el = $("toast"); el.textContent = t; el.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(function () { el.classList.remove("show"); }, 1600);
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function detectMode(src) {
+    if (state.mode !== "auto") return state.mode;
+    if (/(^|\n)\s*(import|export)\s|className\s*=|\bstyle=\{\{|return\s*\(|=>\s*[\(<]|^\s*(function|const)\s/m.test(src)) return "jsx";
+    return "html";
+  }
+
+  function findKeys(src, mode) {
+    var re = mode === "jsx" ? KEY_RE_JSX : KEY_RE_HTML;
+    var keys = [], counts = {}, m;
+    re.lastIndex = 0;
+    while ((m = re.exec(src))) {
+      var k = m[1];
+      if (!(k in counts)) { counts[k] = 0; keys.push(k); }
+      counts[k]++;
+    }
+    return { keys: keys, counts: counts };
+  }
+
+  // ---------- JSX → HTML ----------
+  var libsPromise = null;
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement("script"); s.src = src; s.async = true;
+      s.onload = res; s.onerror = function () { rej(new Error("불러오지 못함: " + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function loadLibs() {
+    if (!libsPromise) {
+      libsPromise = loadScript(CDN.react).then(function () {
+        return Promise.all([loadScript(CDN.server), loadScript(CDN.babel)]);
+      }).catch(function (e) { libsPromise = null; throw e; });
+    }
+    return libsPromise;
+  }
+
+  function jsxToHtml(src, keys) {
+    // 1) {{키}} 를 안전한 토큰으로 바꿔두기
+    var map = {};
+    var code = src.replace(KEY_RE_JSX, function (m, k) {
+      var i = keys.indexOf(k); var tok = "__WGKEY" + i + "__"; map[tok] = "{{" + k + "}}"; return tok;
+    });
+    // 2) import / export 정리
+    code = code.replace(/^\s*import\s[^;\n]*(?:from\s*['"][^'"]+['"])?\s*;?\s*$/gm, "");
+    var hasDefault = /export\s+default\s/.test(code);
+    code = code.replace(/export\s+default\s+/, "__exp.default = ");
+    code = code.replace(/^(\s*)export\s+(?=(const|let|var|function|class)\b)/gm, "$1");
+    var trimmed = code.trim();
+    if (!hasDefault) {
+      if (/^</.test(trimmed)) {
+        code = "__exp.default = function __W(){ return (<>" + trimmed + "</>); };";
+      } else {
+        var names = [], m, re = /(?:^|\n)\s*(?:function\s+([A-Z][\w$]*)|(?:const|let|var)\s+([A-Z][\w$]*)\s*=)/g;
+        while ((m = re.exec(code))) names.push(m[1] || m[2]);
+        if (!names.length) throw new Error("렌더할 컴포넌트를 찾지 못했어요. export default 를 붙이거나 <div>…</div> 로 시작하는 JSX를 넣어 주세요.");
+        code += "\n;__exp.default = " + names[names.length - 1] + ";";
+      }
+    }
+    var out = Babel.transform(code, {
+      filename: "widget.tsx",
+      presets: [["typescript", { isTSX: true, allExtensions: true }], ["react", { runtime: "classic" }]]
+    }).code;
+    var exp = {};
+    var hooks = ["useState", "useEffect", "useLayoutEffect", "useMemo", "useRef", "useCallback", "useReducer", "useContext", "Fragment"];
+    var fn = new Function("React", "__exp", hooks.join(","), out);
+    fn.apply(null, [React, exp].concat(hooks.map(function (h) { return React[h]; })));
+    var C = exp.default;
+    if (C == null) throw new Error("export default 가 비어 있어요.");
+    var el = React.isValidElement(C) ? C : React.createElement(C, {});
+    var html = ReactDOMServer.renderToStaticMarkup(el);
+    return html.replace(/__WGKEY\d+__/g, function (t) { return map[t] || t; });
+  }
+
+  // ---------- 출력 만들기 ----------
+  function minify(html) {
+    return html.replace(/<!--[\s\S]*?-->/g, "").replace(/>[ \t]*\r?\n\s*</g, "><").replace(/^\s+|\s+$/g, "");
+  }
+  function fill(html, values, opt) {
+    return html.replace(KEY_RE_HTML, function (m, k) {
+      var v = values[k];
+      if (v == null || v === "") return opt.keep ? m : "";
+      v = String(v);
+      if (opt.esc) v = escHtml(v);
+      if (opt.br) v = v.replace(/\r?\n/g, "<br>");
+      return v;
+    });
+  }
+  function opts() {
+    return { min: $("optMin").checked, esc: $("optEsc").checked, br: $("optBr").checked, keep: $("optKeep").checked, kf: $("optKf").checked };
+  }
+  function finalHtml(kind) {
+    var o = opts();
+    var h = state.html || "";
+    if (o.min) h = minify(h);
+    if (kind === "filled") h = fill(h, state.values, o);
+    if (o.kf) h = "<style>" + KEYFRAMES + "</style>" + h;
+    return h;
+  }
+
+  function writePreview() {
+    var o = opts();
+    var h = state.html || "";
+    var body = fill(h, state.values, { esc: o.esc, br: o.br, keep: true });
+    var dark = $("stage").classList.contains("dark");
+    var doc = "<!doctype html><html><head><meta charset='utf-8'><style>" +
+      ":root{color-scheme:" + (dark ? "dark" : "light") + "}html,body{margin:0;background:" + (dark ? "#17181C" : "#F5F6F8") + ";color:" + (dark ? "#E7E9EF" : "#1c1c1e") + "}" +
+      "body{font:14px/1.5 -apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow:hidden}" +
+      KEYFRAMES + "</style></head><body>" + (body || "<p style='color:#8a8f9c;font-size:13px;margin:8px 0'>위젯 코드를 넣으면 여기에 보여요.</p>") + "</body></html>";
+    $("pv").srcdoc = doc;
+  }
+
+  var ro = null;
+  $("pv").addEventListener("load", function () {
+    var f = $("pv");
+    try {
+      var d = f.contentDocument;
+      var fit = function () { f.style.height = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight) + "px"; };
+      fit();
+      if (ro) ro.disconnect();
+      ro = new ResizeObserver(fit); ro.observe(d.body);
+      d.addEventListener("toggle", function () { setTimeout(fit, 0); }, true);
+      setTimeout(fit, 300);
+    } catch (e) {}
+  });
+
+  function updateOutput() {
+    var h = finalHtml(state.outKind);
+    $("out").value = h;
+    var bytes = new Blob([h]).size;
+    $("outStat").textContent = h ? h.length.toLocaleString() + "자 · " + (bytes / 1024).toFixed(1) + "KB" : "";
+    writePreview();
+    var nm = state.values["char"]; $("pvName").textContent = nm ? nm : "캐릭터";
+  }
+
+  // ---------- 값 칸 ----------
+  function renderFields() {
+    var box = $("fields"); box.innerHTML = "";
+    if (!state.keys.length) {
+      var p = document.createElement("p"); p.className = "hint";
+      p.textContent = "코드에 {{키}} 자리표시자가 있으면 여기에 입력 칸이 생겨요.";
+      box.appendChild(p); return;
+    }
+    state.keys.forEach(function (k) {
+      var wrap = document.createElement("div"); wrap.className = "field";
+      var id = "f_" + Array.from(k).map(function (c) { return c.codePointAt(0).toString(16); }).join("_");
+      var lab = document.createElement("label"); lab.htmlFor = id;
+      lab.innerHTML = '<span class="dot"></span><span></span><span class="uses"></span>';
+      lab.children[1].textContent = k;
+      lab.children[2].textContent = state.counts[k] > 1 ? state.counts[k] + "곳" : "";
+      var ta = document.createElement("textarea"); ta.id = id; ta.rows = 1; ta.spellcheck = false;
+      ta.value = state.values[k] || "";
+      if (k === "char" || k === "user") ta.placeholder = "비워두면 채팅 앱이 {{" + k + "}}를 채워요";
+      var sync = function () {
+        wrap.classList.toggle("filled", ta.value !== "");
+        ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 220) + "px";
+      };
+      ta.addEventListener("input", function () { state.values[k] = ta.value; sync(); schedule(false); });
+      wrap.appendChild(lab); wrap.appendChild(ta); box.appendChild(wrap);
+      requestAnimationFrame(sync);
+    });
+    var filled = state.keys.filter(function (k) { return state.values[k]; }).length;
+    $("parseInfo").textContent = "키 " + state.keys.length + "개 중 " + filled + "개 채워짐";
+  }
+
+  // ---------- 붙여넣은 값 나누기 ----------
+  var NOISE = /^(\d+\s*\/\s*\d+|취소|저장|확인)$/;
+  function parseRaw(raw, keys) {
+    var res = {}, t = raw.trim();
+    if (!t) return res;
+    if (/^\{[\s\S]*\}$/.test(t)) {
+      try { var j = JSON.parse(t); Object.keys(j).forEach(function (k) { res[k] = j[k] == null ? "" : String(j[k]); }); return res; } catch (e) {}
+    }
+    var set = {}; keys.forEach(function (k) { set[k] = true; });
+    var lines = raw.replace(/\r\n?/g, "\n").split("\n");
+    var cur = null, buf = [];
+    function flush() {
+      if (cur == null) return;
+      while (buf.length && !buf[0].trim()) buf.shift();
+      while (buf.length && (!buf[buf.length - 1].trim() || NOISE.test(buf[buf.length - 1].trim()))) buf.pop();
+      res[cur] = buf.join("\n");
+    }
+    lines.forEach(function (line) {
+      var s = line.trim();
+      var bare = s.replace(/^\{\{\s*|\s*\}\}$/g, "");
+      if (set[bare] && (s === bare || s === "{{" + bare + "}}")) { flush(); cur = bare; buf = []; return; }
+      var m = s.match(/^\{?\{?\s*([^\s:：=}]{1,30})\s*\}?\}?\s*[:：=]\s?(.*)$/);
+      if (m && set[m[1]]) { flush(); cur = m[1]; buf = [m[2]]; return; }
+      if (cur != null) buf.push(line);
+    });
+    flush();
+    return res;
+  }
+
+  // ---------- 메인 처리 ----------
+  var timer = null, runId = 0;
+  function schedule(full) {
+    clearTimeout(timer);
+    timer = setTimeout(function () { full ? process() : (updateOutput(), renderCounts(), save()); }, full ? 300 : 120);
+  }
+  function renderCounts() {
+    var filled = state.keys.filter(function (k) { return state.values[k]; }).length;
+    if (state.keys.length) $("parseInfo").textContent = "키 " + state.keys.length + "개 중 " + filled + "개 채워짐";
+  }
+
+  function setMsgs(list) {
+    var box = $("tplMsgs"); box.innerHTML = "";
+    list.forEach(function (m) { var d = document.createElement("div"); d.className = "msg " + m[0]; d.textContent = m[1]; box.appendChild(d); });
+  }
+
+  function checkHtml(h) {
+    var w = [];
+    if (/<script[\s>]/i.test(h)) w.push(["warn", "<script>는 채팅 위젯에서 대부분 실행되지 않아요."]);
+    if (/\sclass="/i.test(h) && !/<style[\s>]/i.test(h)) w.push(["warn", "class 속성이 있어요. 스타일시트가 없으면 채팅에서 꾸밈이 빠질 수 있으니 style=\"…\" 인라인으로 바꾸는 게 안전해요."]);
+    if (/\son[a-z]+=/i.test(h)) w.push(["warn", "onclick 같은 이벤트 속성은 채팅에서 동작하지 않아요. 펼치기는 <details>를 써 주세요."]);
+    if (/<link[\s>]|@import/i.test(h)) w.push(["warn", "외부 폰트·스타일 불러오기는 채팅에서 막힐 수 있어요."]);
+    return w;
+  }
+
+  function process() {
+    var src = $("tpl").value;
+    var mode = detectMode(src);
+    var fk = findKeys(src, mode);
+    state.keys = fk.keys; state.counts = fk.counts;
+    var info = $("tplInfo"); info.innerHTML = "";
+    var chipMode = document.createElement("span"); chipMode.className = "chip";
+    chipMode.textContent = (mode === "jsx" ? "JSX" : "HTML") + (state.mode === "auto" ? " (자동 판별)" : "");
+    info.appendChild(chipMode);
+    var chipK = document.createElement("span"); chipK.className = "chip " + (fk.keys.length ? "ok" : "");
+    chipK.textContent = "자리표시자 " + fk.keys.length + "개";
+    info.appendChild(chipK);
+    renderFields();
+
+    var my = ++runId;
+    if (!src.trim()) { state.html = ""; setMsgs([]); updateOutput(); save(); return; }
+    if (mode === "html") {
+      state.html = src; setMsgs(checkHtml(src)); updateOutput(); save(); return;
+    }
+    setMsgs([["info", "JSX를 HTML로 바꾸는 중…"]]);
+    loadLibs().then(function () {
+      if (my !== runId) return;
+      try {
+        state.html = jsxToHtml(src, fk.keys);
+        setMsgs([["info", "JSX를 정적 HTML로 바꿨어요. 결과 탭의 ‘템플릿’을 고르면 {{키}}가 남은 HTML을 복사할 수 있어요."]].concat(checkHtml(state.html)));
+      } catch (e) {
+        setMsgs([["err", "JSX 변환 오류\n" + (e && e.message ? e.message : e)]]);
+      }
+      updateOutput(); save();
+    }, function (e) {
+      if (my !== runId) return;
+      setMsgs([["err", "JSX 변환 도구를 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.\n" + e.message]]);
+    });
+  }
+
+  // ---------- 이벤트 ----------
+  $("tpl").addEventListener("input", function () { schedule(true); });
+  $("tpl").addEventListener("keydown", function (e) {
+    if (e.key === "Tab" && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault(); var t = e.target, s = t.selectionStart;
+      t.setRangeText("  ", s, t.selectionEnd, "end"); schedule(true);
+    }
+  });
+  $("raw").addEventListener("input", save);
+  $("btnParse").addEventListener("click", function () {
+    var got = parseRaw($("raw").value, state.keys);
+    var n = 0; Object.keys(got).forEach(function (k) { state.values[k] = got[k]; if (state.keys.indexOf(k) >= 0) n++; });
+    renderFields(); updateOutput(); save();
+    toast(n ? n + "개 값을 채웠어요" : "맞는 키를 찾지 못했어요");
+  });
+  document.querySelectorAll("[data-mode]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.mode = b.dataset.mode;
+      document.querySelectorAll("[data-mode]").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+      process();
+    });
+  });
+  document.querySelectorAll("[data-out]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.outKind = b.dataset.out;
+      document.querySelectorAll("[data-out]").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+      updateOutput();
+    });
+  });
+  document.querySelectorAll("[data-bg]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var st = $("stage"); st.classList.remove("light", "dark"); st.classList.add(b.dataset.bg);
+      document.querySelectorAll("[data-bg]").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+      writePreview();
+    });
+  });
+  document.querySelectorAll("[data-w]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      $("frameBox").style.maxWidth = b.dataset.w === "none" ? "none" : b.dataset.w + "px";
+      document.querySelectorAll("[data-w]").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+    });
+  });
+  ["optMin", "optEsc", "optBr", "optKeep", "optKf"].forEach(function (id) { $(id).addEventListener("change", updateOutput); });
+  $("btnCopy").addEventListener("click", function () {
+    var t = $("out").value; if (!t) { toast("복사할 내용이 없어요"); return; }
+    var fallback = function () { var o = $("out"); o.focus(); o.select(); try { document.execCommand("copy"); toast("복사했어요"); } catch (e) { toast("선택된 내용을 직접 복사해 주세요"); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () { toast("복사했어요"); }, fallback);
+    } else fallback();
+  });
+  $("btnClear").addEventListener("click", function () {
+    $("tpl").value = ""; $("raw").value = ""; state.values = {}; process();
+  });
+
+  // ---------- 예시 ----------
+  var SAMPLE_TPL = [
+    '<div style="max-width:360px;margin:auto;border-radius:24px;padding:4px;background:linear-gradient(135deg,#C9DBF0,#E9DDF3);font-family:-apple-system,BlinkMacSystemFont,\'Apple SD Gothic Neo\',sans-serif;box-sizing:border-box;">',
+    '  <div style="background:#FBFCFE;border-radius:20px;padding:14px;color:#1c1c1e;display:flex;flex-direction:column;gap:10px;">',
+    '    <!-- 상단 -->',
+    '    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:600;">',
+    '      <span><span style="display:inline-block;color:#8FA9D6;animation:spin 8s linear infinite;">✦</span> {{날짜}}</span>',
+    '      <span style="background:#fff;border:0.5px solid #DDE6F2;padding:2px 9px;border-radius:99px;">{{시간}}</span>',
+    '    </div>',
+    '    <!-- 메인 -->',
+    '    <div style="background:#fff;border:0.5px solid #DDE6F2;border-radius:16px;padding:12px;">',
+    '      <div style="height:70px;border:0.5px dashed #C9D8EC;border-radius:10px;display:flex;align-items:center;justify-content:center;font:10px/1.2 ui-monospace,Menlo,monospace;white-space:pre;color:#5F6675;">{{그림}}</div>',
+    '      <div style="margin-top:8px;font-size:10px;color:#5A6F86;">📍 {{장소}}</div>',
+    '    </div>',
+    '    <!-- 대사 + 펼치기 -->',
+    '    <details>',
+    '      <summary style="list-style:none;cursor:pointer;background:#fff;border:0.5px solid #DDE6F2;border-radius:99px;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:8px;">',
+    '        <span style="flex:1;font-size:10px;font-weight:600;">“ {{대사}} ”</span>',
+    '        <span style="background:#8FA9D6;color:#fff;font-size:10px;font-weight:700;padding:5px 12px;border-radius:99px;animation:pulse 2.5s ease-in-out infinite alternate;">OPEN</span>',
+    '      </summary>',
+    '      <div style="margin-top:10px;background:#fff;border:0.5px solid #DDE6F2;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;">',
+    '        <div style="font-size:11px;font-weight:700;">{{char}} <span style="font-weight:400;color:#8A8F9C;font-size:9.5px;">의 속마음</span></div>',
+    '        <div style="font-size:10px;line-height:1.5;color:#55596A;">{{속마음}}</div>',
+    '        <div style="display:flex;align-items:center;gap:8px;font-size:9.5px;">',
+    '          <span style="width:40px;">호감도</span>',
+    '          <div style="flex:1;height:6px;border-radius:6px;background:#E5ECF6;"><div style="width:{{호감도}}%;height:100%;border-radius:6px;background:linear-gradient(90deg,#DDE8F6,#8FA9D6);"></div></div>',
+    '          <span style="width:30px;text-align:right;color:#5A6F86;">{{호감도}}%</span>',
+    '        </div>',
+    '        <div style="font-size:9.5px;color:#8A8F9C;">with {{user}} <span style="display:inline-block;width:5px;height:5px;border-radius:50%;background:#8FA9D6;animation:blink 1.4s ease-in-out infinite alternate;"></span></div>',
+    '      </div>',
+    '    </details>',
+    '  </div>',
+    '</div>'
+  ].join("\n");
+  var SAMPLE_RAW = [
+    "날짜", "2026.11.28 SAT",
+    "시간", "22:55",
+    "그림", " /\\_/\\ ", "( o.o )", " > ^ <",
+    "장소", "바닷가 앞 작은 카페",
+    "대사", "오늘 노을, 같이 봐서 좋았어.",
+    "속마음", "말은 담담하게 했지만 사실 하루 종일 이 순간만 기다렸다.",
+    "호감도", "72",
+    "char", "하루",
+    "user", "유리"
+  ].join("\n");
+  $("btnSample").addEventListener("click", function () {
+    $("tpl").value = SAMPLE_TPL; $("raw").value = SAMPLE_RAW; state.values = {};
+    state.mode = "auto"; document.querySelectorAll("[data-mode]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.mode === "auto"); });
+    process();
+    state.values = parseRaw(SAMPLE_RAW, state.keys); renderFields(); updateOutput(); save();
+  });
+
+  // ---------- 시작 ----------
+  var saved = load();
+  if (saved && (saved.tpl || saved.raw)) {
+    $("tpl").value = saved.tpl || ""; $("raw").value = saved.raw || ""; state.values = saved.values || {};
+    if (saved.mode) { state.mode = saved.mode; document.querySelectorAll("[data-mode]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.mode === state.mode); }); }
+    process();
+  } else {
+    $("btnSample").click();
+  }
+})();
+</script>
+</body>
+</html>
