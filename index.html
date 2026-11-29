@@ -108,7 +108,7 @@ iframe#pv { display: block; width: 100%; border: 0; min-height: 120px; backgroun
 .f textarea:focus, .f input:focus { outline: 0; border-color: var(--blue); }
 .f textarea::placeholder { color: var(--ph); }
 textarea.code { min-height: 200px; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
-textarea.out { min-height: 150px; max-height: 320px; background: var(--code); }
+textarea.out { min-height: 220px; max-height: 480px; background: var(--code); white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: hidden; }
 .f select { display: block; width: 100%; margin-top: 3px; padding: 6px 30px 6px 10px; border: 2px solid var(--line); border-radius: 0; color: var(--ink); font: 400 12px/1.5 var(--round); -webkit-appearance: none; appearance: none; cursor: pointer;
   background: var(--paper) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1.5 1.5l4.5 4.5 4.5-4.5' fill='none' stroke='%238d9fad' stroke-width='2' stroke-linecap='round'/></svg>") right 12px center no-repeat; }
 .f select:focus { outline: 0; border-color: var(--blue); }
@@ -272,7 +272,7 @@ input[type=checkbox]:checked::after { transform: scale(1); }
         </div>
       </div>
       <div class="checks">
-        <label><input type="checkbox" id="optMin" checked> 한 줄로 압축 (주석 · 들여쓰기 제거)</label>
+        <label><input type="checkbox" id="optMin"> 한 줄로 압축 (주석 · 들여쓰기 제거)</label>
         <label><input type="checkbox" id="optEsc" checked> 값 안의 &lt; &gt; &amp; " 이스케이프</label>
         <label><input type="checkbox" id="optBr"> 값의 줄바꿈 → &lt;br&gt;</label>
         <label><input type="checkbox" id="optKeep" checked> 빈 값은 {{키}} 그대로 두기</label>
@@ -483,8 +483,52 @@ input[type=checkbox]:checked::after { transform: scale(1); }
   }
 
   // ---------- 출력 만들기 ----------
+  var VOID = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/i;
+  // 한 줄로 압축 — 주석과 태그 사이 줄바꿈만 지우고, white-space:pre·<pre>·<textarea> 안쪽은 그대로 둠
   function minify(html) {
-    return html.replace(/<!--[\s\S]*?-->/g, "").replace(/>[ \t]*\r?\n\s*</g, "><").replace(/^\s+|\s+$/g, "");
+    var re = /<style\b[^>]*>[\s\S]*?<\/style>|<!--[\s\S]*?-->|<\/?([a-zA-Z][\w:-]*)(?:"[^"]*"|'[^']*'|[^'">])*>|[^<]+|</g;
+    var out = "", stack = [], m;
+    while ((m = re.exec(html))) {
+      var t = m[0], pre = stack.some(function (x) { return x.pre; });
+      if (/^<!--/.test(t)) { if (pre) out += t; continue; }
+      if (!m[1]) { out += (!pre && /\n/.test(t) && !t.trim()) ? "" : t; continue; }
+      var name = m[1].toLowerCase();
+      if (t[1] === "/") { for (var i = stack.length - 1; i >= 0; i--) if (stack[i].n === name) { stack.length = i; break; } }
+      else if (!VOID.test(name) && !/\/>$/.test(t) && !/^<style/i.test(t)) stack.push({ n: name, pre: /^(pre|textarea)$/.test(name) || /white-space\s*:\s*(pre|break-spaces)/i.test(t) });
+      out += t;
+    }
+    return out.replace(/^\s+|\s+$/g, "");
+  }
+  // 한 줄 HTML을 보기 좋게 줄 나누기 — 화면이 바뀌지 않게 블록 태그 앞뒤에서만 나누고,
+  // white-space:pre 나 <pre>·<textarea> 안쪽은 건드리지 않음
+  var BLOCK = /^(div|p|section|article|header|footer|main|aside|nav|details|summary|ul|ol|li|dl|dt|dd|table|thead|tbody|tfoot|tr|td|th|h[1-6]|blockquote|figure|figcaption|form|fieldset|hr|style)$/i;
+  function prettyHtml(html) {
+    var re = /<style\b[^>]*>[\s\S]*?<\/style>|<!--[\s\S]*?-->|<\/?([a-zA-Z][\w:-]*)(?:"[^"]*"|'[^']*'|[^'">])*>|[^<]+|</g;
+    var out = "", depth = 0, stack = [], lastBlock = false, m;
+    var pad = function (d) { return "\n" + new Array(d + 1).join("  "); };
+    var inPre = function () { return stack.some(function (x) { return x.pre; }); };
+    while ((m = re.exec(html))) {
+      var t = m[0];
+      if (inPre()) {
+        out += t;
+        if (m[1] && t[1] !== "/" && !VOID.test(m[1]) && !/\/>$/.test(t)) stack.push({ n: m[1].toLowerCase(), pre: false });
+        else if (m[1] && t[1] === "/") { var n0 = m[1].toLowerCase(); for (var k = stack.length - 1; k >= 0; k--) if (stack[k].n === n0) { var wasPre = stack[k].pre; stack.length = k; if (wasPre) { lastBlock = BLOCK.test(n0); if (lastBlock) depth = Math.max(0, depth - 1); } break; } }
+        continue;
+      }
+      if (/^<style/i.test(t)) { out += (out ? pad(depth) : "") + t; lastBlock = true; continue; }
+      if (/^<!--/.test(t)) { out += (out ? pad(depth) : "") + t; lastBlock = true; continue; }
+      if (!m[1]) { if (t.trim() || !lastBlock) { out += t; lastBlock = false; } continue; }
+      var name = m[1].toLowerCase(), closing = t[1] === "/", self = VOID.test(name) || /\/>$/.test(t), block = BLOCK.test(name);
+      if (closing) {
+        for (var i = stack.length - 1; i >= 0; i--) if (stack[i].n === name) { stack.length = i; break; }
+        if (block) { depth = Math.max(0, depth - 1); if (lastBlock) out += pad(depth); lastBlock = true; } else { lastBlock = false; }
+        out += t; continue;
+      }
+      var pre = /^(pre|textarea)$/.test(name) || /white-space\s*:\s*(pre|break-spaces)/i.test(t);
+      if (block) { if (out) out += pad(depth); out += t; if (!self) { depth++; stack.push({ n: name, pre: pre }); } lastBlock = true; }
+      else { out += t; if (!self) stack.push({ n: name, pre: pre }); lastBlock = false; }
+    }
+    return out.replace(/^\s+/, "");
   }
   function fill(html, values, opt) {
     return html.replace(KEY_RE_HTML, function (m, k) {
@@ -509,10 +553,11 @@ input[type=checkbox]:checked::after { transform: scale(1); }
         else props = propValues();
         h = renderStatic(state.comp, props, state.map);
       } catch (e) { return "<!-- 렌더 오류: " + (e && e.message ? e.message : e) + " -->"; }
-      if (o.min) h = minify(h);
+      h = o.min ? minify(h) : prettyHtml(h);
     } else {
       h = state.html || "";
       if (o.min) h = minify(h);
+      else if (state.kind === "jsx") h = prettyHtml(h);
       if (kind === "filled") h = fill(h, state.values, o);
     }
     if (o.kf) h = "<style>" + KEYFRAMES + "</style>" + h;
@@ -751,6 +796,7 @@ input[type=checkbox]:checked::after { transform: scale(1); }
   });
   $("raw").addEventListener("input", save);
   $("btnParse").addEventListener("click", function () {
+    if (timer) { clearTimeout(timer); timer = null; process(); }
     var got = parseRaw($("raw").value, state.keys);
     var n = 0; Object.keys(got).forEach(function (k) { state.values[k] = got[k]; if (state.keys.indexOf(k) >= 0) n++; });
     renderFields(); updateOutput(); save();
